@@ -90,8 +90,7 @@ public class MainActivity extends Activity {
 
         calibView.setListener((inputPct, outputPct, movedOutput) -> {
             if (movedOutput) {
-                float base = Mapping.map(inputPct, Prefs.split(this),
-                        Prefs.isDownDirection(this), isOffsetMode(), Prefs.calGain(this), 0f);
+                float base = mapForUi(inputPct, 0f);
                 Prefs.setCalOffset(this, outputPct - base);
                 if (MirrorOverlayService.isRunning()) {
                     reloadService();
@@ -245,7 +244,10 @@ public class MainActivity extends Activity {
                 overlayOk ? R.string.granted : R.string.grant);
 
         boolean a11yOk = TapInjectorService.isEnabledInSettings(this);
-        a11yState.setText(a11yOk ? R.string.granted : R.string.not_granted);
+        boolean a11yConnected = TapInjectorService.isConnected();
+        a11yState.setText(a11yOk
+                ? (a11yConnected ? R.string.granted : R.string.enabled_not_connected)
+                : R.string.not_granted);
         a11yState.setTextColor(getColor(a11yOk ? R.color.accent : R.color.warn));
         ((Button) findViewById(R.id.btn_a11y)).setText(
                 a11yOk ? R.string.granted : R.string.grant);
@@ -278,6 +280,47 @@ public class MainActivity extends Activity {
         return Prefs.MAP_OFFSET.equals(Prefs.mapMode(this));
     }
 
+    /** 状态栏占屏高的比例（和 Service 里用同一套几何）。 */
+    private float statusPct() {
+        float h = 0f;
+        int top = 0;
+        try {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Rect b = getWindowManager().getMaximumWindowMetrics().getBounds();
+                h = b.height();
+                android.view.WindowInsets insets = getWindow().getDecorView().getRootWindowInsets();
+                if (insets != null) {
+                    top = insets.getInsetsIgnoringVisibility(
+                            android.view.WindowInsets.Type.statusBars()).top;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        if (top <= 0) {
+            int id = getResources().getIdentifier("status_bar_height", "dimen", "android");
+            if (id > 0) {
+                top = getResources().getDimensionPixelSize(id);
+            }
+        }
+        if (h <= 0) {
+            h = getResources().getDisplayMetrics().heightPixels;
+        }
+        return h > 0 ? Math.max(0f, Math.min(0.25f, top / h)) : 0f;
+    }
+
+    /** 校准界面上的映射（和服务里走同一个 Mapping）。 */
+    private float mapForUi(float yPct, float offset) {
+        float split = Prefs.split(this);
+        boolean down = Prefs.isDownDirection(this);
+        float status = statusPct();
+        return Mapping.map(yPct,
+                Mapping.inTopFor(down, split, status),
+                Mapping.inBottomFor(down, split),
+                Mapping.outTopFor(down, split, status),
+                Mapping.outBottomFor(down, split),
+                split, isOffsetMode(), Prefs.calGain(this), offset);
+    }
+
     /** 按当前参数重算校准图上的落点，保证预览和实际一致。 */
     private void syncCalibrationView() {
         if (calibView == null) {
@@ -285,9 +328,16 @@ public class MainActivity extends Activity {
         }
         float split = Prefs.split(this);
         boolean down = Prefs.isDownDirection(this);
-        float input = Math.min(calibView.getInputPct(), split - 0.01f);
-        float output = Mapping.map(input, split, down, isOffsetMode(),
-                Prefs.calGain(this), Prefs.calOffset(this));
+        float status = statusPct();
+        float input = calibView.getInputPct();
+        if (down) {
+            input = Math.max(status + 0.001f, Math.min(split - 0.01f, input));
+        } else {
+            input = Math.max(split + 0.01f, Math.min(0.999f, input));
+        }
+        float output = mapForUi(input, Prefs.calOffset(this));
+        calibView.setDown(down);
+        calibView.setStatusPct(status);
         calibView.setSplit(split);
         calibView.setPoints(input, output);
         if (calibValue != null) {

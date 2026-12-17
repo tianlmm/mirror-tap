@@ -33,6 +33,8 @@ public class CalibrationView extends View {
     private final float density;
 
     private float split = 0.5f;
+    private boolean down = true;
+    private float statusPct = 0f;
     private float inputPct = 0.1f;
     private float outputPct = 0.6f;
     private int dragging;
@@ -53,6 +55,16 @@ public class CalibrationView extends View {
 
     public void setListener(Listener listener) {
         this.listener = listener;
+    }
+
+    public void setDown(boolean down) {
+        this.down = down;
+        invalidate();
+    }
+
+    public void setStatusPct(float statusPct) {
+        this.statusPct = statusPct;
+        invalidate();
     }
 
     public void setSplit(float split) {
@@ -107,6 +119,22 @@ public class CalibrationView extends View {
         paint.setStyle(Paint.Style.FILL);
         paint.setColor(0x0DFFFFFF);
         canvas.drawRect(frame.left, frame.top, frame.right, midY, paint);
+
+        // 状态栏（不计入比例）
+        if (statusPct > 0.002f) {
+            float sy = yOf(statusPct);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x16FFFFFF);
+            canvas.drawRect(frame.left, frame.top, frame.right, sy, paint);
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(1f * density);
+            paint.setColor(0x33FFFFFF);
+            canvas.drawLine(frame.left, sy, frame.right, sy, paint);
+            textPaint.setColor(0x8AFFFFFF);
+            canvas.drawText("状态栏（不计入比例）", frame.left + 10 * density,
+                    (frame.top + sy) / 2f + 4 * density, textPaint);
+            textPaint.setColor(0xFFE9EFF6);
+        }
 
         // 分隔线
         paint.setStyle(Paint.Style.STROKE);
@@ -187,11 +215,17 @@ public class CalibrationView extends View {
             case MotionEvent.ACTION_MOVE: {
                 float pct = pctOf(y);
                 if (dragging == 1) {
-                    float limit = split - 0.01f;
-                    inputPct = Math.max(0f, Math.min(limit, pct));
+                    if (down) {
+                        inputPct = Math.max(statusPct + 0.001f, Math.min(split - 0.01f, pct));
+                    } else {
+                        inputPct = Math.max(split + 0.01f, Math.min(0.999f, pct));
+                    }
                 } else if (dragging == 2) {
-                    float limit = split + 0.01f;
-                    outputPct = Math.max(limit, Math.min(1f, pct));
+                    if (down) {
+                        outputPct = Math.max(split + 0.01f, Math.min(1f, pct));
+                    } else {
+                        outputPct = Math.max(statusPct + 0.001f, Math.min(split - 0.01f, pct));
+                    }
                 }
                 invalidate();
                 if (listener != null) {

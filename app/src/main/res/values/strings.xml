@@ -10,6 +10,7 @@
     <string name="perm_a11y">无障碍服务（注入镜像点击）</string>
     <string name="grant">去授权</string>
     <string name="granted">已开启</string>
+    <string name="enabled_not_connected">已开启 · 未连接</string>
     <string name="not_granted">未开启</string>
 
     <string name="section_split">第 2 步 · 设置分隔线</string>
@@ -49,7 +50,7 @@
     <string name="test_target">注入测试区：已点 %1$d 次</string>
     <string name="test_hint">先开无障碍，再点上面的按钮。计数 +1 说明这台机器允许无障碍注入；没变化说明系统把手势拦掉了。</string>
     <string name="section_usage">怎么用</string>
-    <string name="usage">1. 两项权限都变绿以后，点「启动镜像」。\n2. 屏幕右侧的小把手停在分隔线上：上下拖动 = 调上下比例，轻点 = 暂停 / 恢复，长按 0.9 秒 = 直接退出。\n3. 打开你要用的 App，点屏幕上半区任意位置 —— 下半区对应的镜像位置会被自动点一下。\n4. 暂停时上半区的窗口会被整个移除，屏幕立刻恢复正常，只剩一个小把手；再点一下把手即可恢复。\n\n注意：上半区的原始触摸会被拦截、不再传给 App（这是镜像的前提）。银行、支付类 App 可能禁止无障碍注入，属于正常现象。</string>
+    <string name="usage">1. 两项权限都变绿以后，点「启动镜像」。\n2. 屏幕右侧的小把手停在分隔线上：上下拖动 = 调上下比例，轻点 = 暂停 / 恢复，长按 0.9 秒 = 直接退出。\n3. 打开你要用的 App，点屏幕上半区任意位置 —— 下半区对应的镜像位置会被自动点一下。\n4. 暂停时上半区的窗口会被整个移除，屏幕立刻恢复正常，只剩一个小把手；再点一下把手即可恢复。\n\n注意：上半区的原始触摸会被拦截、不再传给 App（这是镜像的前提）。银行、支付类 App 可能禁止无障碍注入，属于正常现象。\n\n华为/荣耀：如果每次启动都要重新开无障碍，请到 设置 → 应用 → 应用启动管理 → 镜像点击，关掉「自动管理」，允许自启动、关联启动、后台活动，并把电池优化设为不受限制。</string>
 
     <string name="tip_need_overlay">请先允许「显示在其他应用上层」</string>
     <string name="tip_need_a11y">请先在无障碍列表里开启「镜像点击」</string>

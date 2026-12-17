@@ -109,26 +109,83 @@ public class TapInjectorService extends AccessibilityService {
         }
     }
 
-    /** 是否已经在系统设置里被勾选启用（连接前也能判断）。 */
+    /**
+     * 是否已经在系统设置里被启用。
+     * 优先问 AccessibilityManager（最准），再退回读 Settings.Secure 的扁平列表，
+     * 并且兼容系统把类名写成 ".TapInjectorService" 的短格式。
+     */
     public static boolean isEnabledInSettings(Context context) {
+        if (isConnected()) {
+            return true;
+        }
+        final String pkg = context.getPackageName();
+        final String cls = TapInjectorService.class.getName();
+        try {
+            android.view.accessibility.AccessibilityManager am =
+                    (android.view.accessibility.AccessibilityManager)
+                            context.getSystemService(Context.ACCESSIBILITY_SERVICE);
+            if (am != null) {
+                java.util.List<android.accessibilityservice.AccessibilityServiceInfo> list =
+                        am.getEnabledAccessibilityServiceList(
+                                android.accessibilityservice.AccessibilityServiceInfo.FEEDBACK_ALL_MASK);
+                if (list != null) {
+                    for (android.accessibilityservice.AccessibilityServiceInfo info : list) {
+                        if (info == null) {
+                            continue;
+                        }
+                        android.content.pm.ResolveInfo ri = info.getResolveInfo();
+                        if (ri != null && ri.serviceInfo != null) {
+                            android.content.pm.ServiceInfo si = ri.serviceInfo;
+                            if (pkg.equals(si.packageName) && cls.equals(si.name)) {
+                                return true;
+                            }
+                        }
+                        String id = info.getId();
+                        if (id != null) {
+                            int slash = id.indexOf('/');
+                            if (slash > 0) {
+                                String p = id.substring(0, slash);
+                                String c = id.substring(slash + 1);
+                                if (c.startsWith(".")) {
+                                    c = p + c;
+                                }
+                                if (pkg.equals(p) && cls.equals(c)) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
         try {
             String flat = Settings.Secure.getString(
                     context.getContentResolver(),
                     Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
-            if (TextUtils.isEmpty(flat)) {
-                return false;
-            }
-            String target = context.getPackageName() + "/" + TapInjectorService.class.getName();
-            TextUtils.SimpleStringSplitter splitter = new TextUtils.SimpleStringSplitter(':');
-            splitter.setString(flat);
-            while (splitter.hasNext()) {
-                String item = splitter.next();
-                if (item != null && item.equalsIgnoreCase(target)) {
-                    return true;
+            if (!TextUtils.isEmpty(flat)) {
+                for (String item : flat.split(":")) {
+                    if (item == null) {
+                        continue;
+                    }
+                    item = item.trim();
+                    int slash = item.indexOf('/');
+                    if (slash <= 0) {
+                        continue;
+                    }
+                    String p = item.substring(0, slash);
+                    String c = item.substring(slash + 1);
+                    if (c.startsWith(".")) {
+                        c = p + c;
+                    }
+                    if (pkg.equals(p) && cls.equals(c)) {
+                        return true;
+                    }
                 }
             }
         } catch (Throwable ignored) {
         }
         return false;
     }
+
 }

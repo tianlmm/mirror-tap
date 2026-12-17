@@ -631,11 +631,16 @@ public class MirrorOverlayService extends Service
 
     /** 把触摸点映射到另一半（和校准界面共用 {@link Mapping}）。 */
     private float mapY(float y) {
-        float pct = y / Math.max(1f, screenHeight);
-        float mapped = Mapping.map(pct, split, downDirection,
+        float h = Math.max(1f, screenHeight);
+        float statusPct = Math.max(0f, statusBarTop / h);
+        float inTop = Mapping.inTopFor(downDirection, split, statusPct);
+        float inBottom = Mapping.inBottomFor(downDirection, split);
+        float outTop = Mapping.outTopFor(downDirection, split, statusPct);
+        float outBottom = Mapping.outBottomFor(downDirection, split);
+        float mapped = Mapping.map(y / h, inTop, inBottom, outTop, outBottom, split,
                 Prefs.MAP_OFFSET.equals(mapMode),
                 Prefs.calGain(this), Prefs.calOffset(this));
-        return mapped * screenHeight;
+        return mapped * h;
     }
 
     private float clampX(float x) {
